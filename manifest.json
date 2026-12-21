@@ -1,0 +1,16 @@
+{
+  "name": "خطة الإنجليزي",
+  "short_name": "الإنجليزي",
+  "description": "خطة تعلم الإنجليزي بالمهارات والدروس والمراجعة",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "ar",
+  "dir": "rtl",
+  "background_color": "#f4f1ea",
+  "theme_color": "#4a2a85",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

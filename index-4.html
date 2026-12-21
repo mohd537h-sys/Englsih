@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4a2a85">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>خطة الإنجليزي</title>
+<style>
+:root{--bg:#f4f1ea;--card:#ffffff;--ink:#2b2340;--muted:#7a7290;--purple:#4a2a85;--green:#3aa26b;--yellow:#e9a72b;--red:#d9534f;--line:#d8cfe8}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1b1726;--card:#27213a;--ink:#f1ecff;--muted:#a79fc2;--line:#3d3556}}
+:root[data-theme="dark"]{--bg:#1b1726;--card:#27213a;--ink:#f1ecff;--muted:#a79fc2;--line:#3d3556}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,"Segoe UI",sans-serif;min-height:100vh;padding-bottom:90px}
+header{background:var(--purple);color:#fff;text-align:center;padding:18px 16px 14px}
+header h1{margin:0;font-size:22px}
+header p{margin:6px 0 0;color:#f0c46a;font-size:14px}
+.wrap{max-width:560px;margin:0 auto;padding:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--card);border:0;border-radius:16px;padding:14px;text-align:right;color:var(--ink);font:inherit;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.muted{color:var(--muted);font-size:14px}
+.bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--green)}
+.back{background:none;border:0;color:var(--purple);font:inherit;font-size:16px;cursor:pointer;padding:4px 0;font-weight:bold}
+h2{margin:6px 0 12px;font-size:20px}
+.lessons{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.lesson{aspect-ratio:1;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:18px;font-weight:bold;cursor:pointer}
+.lesson.easy{background:var(--green);border-color:var(--green);color:#fff}
+.lesson.normal{background:var(--yellow);border-color:var(--yellow);color:#fff}
+.lesson.hard{background:var(--red);border-color:var(--red);color:#fff}
+.legend{display:flex;gap:14px;margin-top:14px;font-size:14px;color:var(--muted);flex-wrap:wrap}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-left:4px;vertical-align:middle}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);display:flex;justify-content:space-around;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -2px 10px rgba(0,0,0,.08)}
+nav button{background:none;border:0;color:var(--muted);font:inherit;font-size:16px;cursor:pointer;padding:6px 16px}
+nav button.on{color:var(--purple);font-weight:bold}
+.badge{display:inline-block;background:var(--red);color:#fff;border-radius:10px;font-size:12px;padding:0 7px;margin-right:4px}
+.task{background:var(--card);border-radius:14px;padding:12px;margin:8px 0;display:flex;align-items:center;gap:10px;border-right:4px solid var(--line)}
+.task.late{border-right-color:var(--red)}
+.task.today{border-right-color:var(--yellow)}
+.check{width:28px;height:28px;border-radius:50%;border:2px solid var(--purple);background:none;cursor:pointer;flex:none}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:5}
+.overlay.show{display:flex}
+.sheet{background:var(--card);color:var(--ink);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+.sheet h3{margin:0 0 4px;font-size:19px}
+.diffbtn{display:block;width:100%;margin:8px 0;padding:14px;border-radius:14px;border:2px solid transparent;color:#fff;font:inherit;font-size:16px;text-align:right;cursor:pointer}
+.empty{text-align:center;padding:40px 10px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>خطة الإنجليزي 🇬🇧</h1>
+  <p id="summary"></p>
+</header>
+<div class="wrap" id="app"></div>
+<nav>
+  <button id="nav-home" onclick="go('home')">الدروس</button>
+  <button id="nav-tasks" onclick="go('tasks')">المهام</button>
+</nav>
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeModal()">
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<script>
+const SKILLS = [
+  {key:'basics',    name:'من الصفر',  count:25, icon:'🌱'},
+  {key:'grammar',   name:'القواعد',   count:24, icon:'📘'},
+  {key:'reading',   name:'القراءة',   count:17, icon:'📖'},
+  {key:'listening', name:'الاستماع',  count:14, icon:'🎧'},
+  {key:'speaking',  name:'المحادثة',  count:8,  icon:'🗣️'},
+  {key:'phonetics', name:'الصوتيات',  count:14, icon:'🔤'},
+  {key:'writing',   name:'الكتابة',   count:14, icon:'✍️'}
+];
+
+const PLANS = {
+  easy:   {label:'سهل',   color:'var(--green)',  desc:'مراجعة طبيعية تاني يوم + حل تمارين',     tasks:[{off:1, title:'مراجعة طبيعية + حل تمارين'}]},
+  normal: {label:'عادي',  color:'var(--yellow)', desc:'إعادة الدرس ومراجعته تاني يوم',           tasks:[{off:1, title:'إعادة الدرس ومراجعة'}]},
+  hard:   {label:'صعب',   color:'var(--red)',    desc:'مذاكرة مكثفة النهارده ومراجعة بعد يومين', tasks:[{off:0, title:'مذاكرة مكثفة'},{off:2, title:'مراجعة بعد المذاكرة المكثفة'}]}
+};
+
+const KEY = 'english-plan-v1';
+let state;
+try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e) { state = {}; }
+state.lessons = state.lessons || {};
+state.tasks = state.tasks || [];
+
+let cur = {view:'home', skill:null};
+
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {} }
+function ymd(d){ const z = new Date(d.getTime() - d.getTimezoneOffset()*60000); return z.toISOString().slice(0,10); }
+function addDays(n){ const d = new Date(); d.setDate(d.getDate()+n); return ymd(d); }
+const TODAY = () => ymd(new Date());
+const skillOf = k => SKILLS.find(s => s.key === k);
+const lk = (k,n) => k + '-' + n;
+
+function doneCount(s){
+  let c = 0;
+  for (let n=1; n<=s.count; n++) if (state.lessons[lk(s.key,n)]) c++;
+  return c;
+}
+function openTasks(){ return state.tasks.filter(t => !t.done).sort((a,b) => a.due < b.due ? -1 : 1); }
+function dueCount(){ const t = TODAY(); return openTasks().filter(x => x.due <= t).length; }
+
+function go(v){ cur.view = v; if (v === 'home') cur.skill = null; render(); window.scrollTo(0,0); }
+function showSkill(k){ cur.view = 'skill'; cur.skill = k; render(); window.scrollTo(0,0); }
+
+function openLesson(k, n){
+  const s = skillOf(k), key = lk(k,n), title = s.name + ' — درس ' + n, r = state.lessons[key];
+  let html = '<h3>' + title + '</h3>';
+  html += '<p class="muted">' + (r ? 'الحالة: ' + PLANS[r.diff].label : 'لسه متعملش') + '</p>';
+  html += '<p>خلصت الدرس؟ قيّم صعوبته:</p>';
+  ['easy','normal','hard'].forEach(d => {
+    html += '<button class="diffbtn" style="background:' + PLANS[d].color + '" onclick="setDiff(\'' + key + '\',\'' + d + '\',\'' + title + '\')"><b>' + PLANS[d].label + '</b> — ' + PLANS[d].desc + '</button>';
+  });
+  if (r) html += '<button class="diffbtn" style="background:none;color:var(--red);border-color:var(--red)" onclick="undo(\'' + key + '\')">إلغاء الإتمام</button>';
+  html += '<button class="diffbtn" style="background:none;color:var(--ink);border-color:var(--line)" onclick="closeModal()">إغلاق</button>';
+  document.getElementById('sheet').innerHTML = html;
+  document.getElementById('overlay').classList.add('show');
+}
+function closeModal(){ document.getElementById('overlay').classList.remove('show'); }
+
+function setDiff(key, d, title){
+  state.lessons[key] = {diff:d, date:TODAY()};
+  state.tasks = state.tasks.filter(t => !(t.key === key && !t.done));
+  PLANS[d].tasks.forEach(t => state.tasks.push({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
+    key, lesson: title, type: t.title, due: addDays(t.off), done: false
+  }));
+  save(); closeModal(); render();
+}
+function undo(key){
+  delete state.lessons[key];
+  state.tasks = state.tasks.filter(t => !(t.key === key && !t.done));
+  save(); closeModal(); render();
+}
+function doneTask(id){
+  const t = state.tasks.find(x => x.id === id);
+  if (t) t.done = true;
+  save(); render();
+}
+
+function dueLabel(due){
+  const t = TODAY();
+  if (due < t) return 'متأخرة';
+  if (due === t) return 'النهارده';
+  if (due === addDays(1)) return 'بكرة';
+  return due;
+}
+
+function renderHome(){
+  const total = SKILLS.reduce((a,s) => a + s.count, 0);
+  const done = SKILLS.reduce((a,s) => a + doneCount(s), 0);
+  document.getElementById('summary').textContent = 'اتعلمت ' + done + ' من ' + total + ' درس';
+  return '<div class="grid">' + SKILLS.map(s => {
+    const d = doneCount(s), pct = Math.round(d / s.count * 100);
+    return '<button class="card" onclick="showSkill(\'' + s.key + '\')">' +
+      '<div style="font-size:28px">' + s.icon + '</div>' +
+      '<div style="font-weight:bold;font-size:17px;margin-top:6px">' + s.name + '</div>' +
+      '<div class="muted">' + d + ' / ' + s.count + ' درس</div>' +
+      '<div class="bar"><i style="width:' + pct + '%"></i></div></button>';
+  }).join('') + '</div>';
+}
+
+function renderSkill(){
+  const s = skillOf(cur.skill);
+  let html = '<button class="back" onclick="go(\'home\')">← رجوع</button>';
+  html += '<h2>' + s.icon + ' ' + s.name + '</h2>';
+  html += '<div class="lessons">';
+  for (let n=1; n<=s.count; n++){
+    const r = state.lessons[lk(s.key,n)];
+    html += '<button class="lesson ' + (r ? r.diff : '') + '" onclick="openLesson(\'' + s.key + '\',' + n + ')">' + n + '</button>';
+  }
+  html += '</div>';
+  html += '<div class="legend"><span><i class="dot" style="background:var(--green)"></i>سهل</span><span><i class="dot" style="background:var(--yellow)"></i>عادي</span><span><i class="dot" style="background:var(--red)"></i>صعب</span><span><i class="dot" style="background:var(--line)"></i>لسه</span></div>';
+  return html;
+}
+
+function renderTasks(){
+  const list = openTasks();
+  if (!list.length) return '<div class="empty">مفيش مهام دلوقتي 🎉<br>علّم درس كـ"خلصته" عشان تتولد المهام.</div>';
+  return list.map(t => {
+    const cls = t.due < TODAY() ? 'late' : (t.due === TODAY() ? 'today' : '');
+    return '<div class="task ' + cls + '">' +
+      '<button class="check" onclick="doneTask(\'' + t.id + '\')" aria-label="تم"></button>' +
+      '<div style="flex:1"><div style="font-weight:bold">' + t.type + '</div><div class="muted">' + t.lesson + '</div></div>' +
+      '<div class="muted">' + dueLabel(t.due) + '</div></div>';
+  }).join('');
+}
+
+function render(){
+  let html;
+  if (cur.view === 'home') html = renderHome();
+  else if (cur.view === 'skill') html = renderSkill();
+  else html = '<h2>مهامك</h2>' + renderTasks();
+  document.getElementById('app').innerHTML = html;
+  const n = dueCount();
+  document.getElementById('nav-home').className = cur.view !== 'tasks' ? 'on' : '';
+  document.getElementById('nav-tasks').className = cur.view === 'tasks' ? 'on' : '';
+  document.getElementById('nav-tasks').innerHTML = 'المهام' + (n ? ' <span class="badge">' + n + '</span>' : '');
+}
+
+render();
+</script>
+</body>
+</html>
